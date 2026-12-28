@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "code": "001",
+      "appId": "1170296389809209344",
+      "name": "全能参考生视频",
+      "mode": "reference",
+      "maxImages": 9,
+      "maxAudio": 3,
+      "maxSeconds": 15,
+      "description": "图片和可选音频生成视频。用 <Picture 1> 等指代图片，写清主体、动作、构图和镜头，可用 [Shot 1] 分镜。注明音色或节奏对应关系，参考图不保证成为首帧。"
+    },
+    {
+      "code": "002",
+      "appId": "1177658015902334976",
+      "name": "主体替换",
+      "mode": "video",
+      "maxImages": 3,
+      "maxAudio": 0,
+      "maxSeconds": 10,
+      "description": "保留原片背景和镜头。按位置、时间逐一指定原视频中的谁替换成图片几，注明保留的动作、运镜和构图。"
+    },
+    {
+      "code": "003",
+      "appId": "1177994494444830720",
+      "name": "动作迁移",
+      "mode": "video",
+      "maxImages": 6,
+      "maxAudio": 0,
+      "maxSeconds": 15,
+      "description": "让图片人物在目标场景中复现视频动作。明确角色、场景分别来自哪张图，动作来自视频中谁，避免承诺逐帧一致。"
+    }
+  ]
+}
