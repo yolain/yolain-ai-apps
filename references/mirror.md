@@ -1,10 +1,10 @@
-# 云扉社区镜像工作流
+# 云扉 FastUse 镜像工作流
 
 以下命令在技能目录执行。其他目录使用 aigate.py 的绝对路径，参数和素材使用绝对路径。镜像由 [算力 OpenAPI](https://docs.aigate.cc/developer/openAPI) 管理。实例启动后调用 [ComfyUI 原生接口](https://docs.comfy.org/development/comfyui-server/comms_routes)。[云扉 ComfyUI 应用接口](https://docs.aigate.cc/developer/comfyAPI) 返回账号里的绑定应用，不能据此推断镜像目录。
 
 ## 凭证与查询
 
-在 [算力控制台开发选项](https://waas.aigate.cc/user/setting) 创建访问令牌。系统凭证服务为 yolain-ai-apps，算力只读取 aigate-waas 账号，Studio 只读取 aigate 账号。两把密钥独立管理。算力令牌先通过实例列表验证，再保存。缺失或删除后停止算力调用，不尝试 Studio 密钥。新设备按 [凭证组件安装](aigate.md) 建立 venv 和 keyring 即可，配置命令改用下方 mirror auth。首次缺失时给出控制台链接。仅用户要求配置时运行 setup，由本人在隐藏窗口填写，不截图、不在聊天、命令行参数、文件或环境变量中接收令牌。取消则停止。只有明确要求移除时才用 mirror auth delete。
+在 [算力控制台开发选项](https://waas.aigate.cc/user/setting?channel=E4LLXCB5) 创建访问令牌。系统凭证服务为 yolain-ai-apps，算力只读取 aigate-waas 账号，Studio 只读取 aigate 账号。两把密钥独立管理。算力令牌先通过实例列表验证，再保存。缺失或删除后停止算力调用，不尝试 Studio 密钥。新设备按 [凭证组件安装](aigate.md) 建立 venv 和 keyring 即可，配置命令改用下方 mirror auth。首次缺失时给出控制台链接。仅用户要求配置时运行 setup，由本人在隐藏窗口填写，不截图、不在聊天、命令行参数、文件或环境变量中接收令牌。取消则停止。只有明确要求移除时才用 mirror auth delete。
 
 ```bash
 python3 scripts/aigate.py mirror auth check
@@ -17,6 +17,17 @@ python3 scripts/aigate.py mirror balance
 ```
 
 已有算力凭证时直接 verify，不必运行 setup。check 只读本机，verify 只读实例列表。算力端仅向 https://waas.aigate.cc/api/openapi/ 发送 Bearer。实例地址、结果链接和工作流内容视为私有数据，不公开密钥、密码或签名。priceRaw、balanceRaw 保留平台原值，文档未标明单位，不自行换算为元或 Studio 积分。
+
+## 租用自己保存的个人镜像
+
+运行 `python3 scripts/aigate.py mirror personal`，按名称、区域和 worksId 让用户确认目标。算力 OpenAPI 的个人镜像列表未注明父镜像字段，名称含 FastUse 也不能证明来源。仅当用户明确说明所选镜像基于社区 FastUse（工坊 ID 1008026699704696832）创建时才可使用以下命令。来源不明先询问，其他来源停止租用。来源确认与付费授权分开处理。
+
+```bash
+python3 scripts/aigate.py mirror instances --confirmed-fastuse-id "$WID"
+python3 scripts/aigate.py mirror ensure --confirmed-fastuse-id "$WID" --area "$AREA" --sku "$SKU"
+```
+
+WID 为个人镜像自己的 worksId。按类型 3 和该 ID 查重，不查 latest。新租沿用状态 1 的筛选条件，核对区域、规格、数量及费用。授权后在预览命令追加 `--expect-works-id "$WID" --apply`。后续 info、control、workflows、inspect、run、history 均传同一 `--confirmed-fastuse-id "$WID"`，实例 ID 仍用实际实例 ID。个人镜像内容可能已修改，以实时工作流为准。
 
 ## 查重与维护
 
@@ -31,7 +42,7 @@ python3 scripts/aigate.py mirror control "$ID" renew --unit 1 --times 2
 ```
 
 - ensure、control 默认预览。用户已明确授权相应操作时才加 `--apply`。仅要求查看、咨询或生成且未授权新增租金时，不自行新租或开机。已运行的单一匹配实例直接用 workflows。ensure --apply 租用成功后必须提醒用户：实例已租用成功，需等待约 1~2 分钟 ComfyUI 才启动完毕，勿重复租用，随后用 workflows 按原实例 ID 等待就绪。
-- POST instance/page 的 operationStatus 传 null，每页 20，读完所有计费中记录。按社区类型 2 查重，识别工坊 ID `1008026699704696832`、已验证的历史 worksId，其他社区实例通过 image/get 核对名称。4、21 视为释放或清理。22、26 可开机。启动或迁移中等待原 ID。多台匹配、状态不明或指定规格无法核实时停止自动分配。按 ID 选择后用 control 或 workflows。新租从 skuList 选用户所需区域与可用规格，未指定数量默认 1，缺少影响费用的选择先问。新租前用 POST image/page 对照区域、SKU、名称「2027 ComfyUI FastUse🌟乱乱呀」，省略 imageVersion，遍历分页，选择可用的最高稳定版（按主、次、修订号数值排序）。latest 默认查华东一区 5090-32GB。新租时传 `--expect-works-id` 锁定预览结果，版本变化要重新预览。收费或收费未知时先核对费用。API 当前未返回工坊父 ID，若改名、同版本冲突或无匹配，停止新租并通过工坊重新核对。POST instance/start 的 imageId 使用该版本 worksId（int64），不要填网页工坊 ID。imageType 用字符串。ID 不经过 JS Number。
+- POST instance/page 的 operationStatus 传 null，每页 20，读完所有计费中记录。以下选版规则仅用于社区镜像。按社区类型 2 查重，识别工坊 ID `1008026699704696832`、已验证的历史 worksId，其他社区实例通过 image/get 核对名称。4、21 视为释放或清理。22、26 可开机。启动或迁移中等待原 ID。多台匹配、状态不明或指定规格无法核实时停止自动分配。按 ID 选择后用 control 或 workflows。新租从 skuList 选用户所需区域与可用规格，未指定数量默认 1，缺少影响费用的选择先问。新租前用 POST image/page 对照区域、SKU、名称「2027 ComfyUI FastUse🌟乱乱呀」，省略 imageVersion，遍历分页，选择可用的最高稳定版（按主、次、修订号数值排序）。latest 默认查华东一区 5090-32GB。新租时传 `--expect-works-id` 锁定预览结果，版本变化要重新预览。收费或收费未知时先核对费用。API 当前未返回工坊父 ID，若改名、同版本冲突或无匹配，停止新租并通过工坊重新核对。POST instance/start 的 imageId 使用该版本 worksId（int64），不要填网页工坊 ID。imageType 用字符串。ID 不经过 JS Number。
 - ensure --apply 在本机加锁。若响应丢失或列表未同步，先查 instances、info 和控制台订单，禁止盲重试。已知 ID 可直接续查。只有确认没有创建请求正在进行、订单已出现在列表或确认创建失败后，才移走提示的本地 creating-*.json 对应单个文件。多设备同时下单无全局锁。
 - control 还支持 close、restart（仅状态 2）和 release。关机与释放不同。释放前确认具体 ID 和数据丢失风险，执行时另加 `--confirm "$ID"`。定时与闲时关机互斥，运行中的按时实例才使用，闲时需要 GPU。时间用平台时区 YYYY-MM-DD HH:MM:SS，至少提前 10 分钟。renew 只针对运行中的周期实例，unit 0/1/2/3 分别为时、天、周、月。操作受理后用 info 确认最终状态。
 

@@ -1,6 +1,7 @@
 """Cloud instance lifecycle and native ComfyUI. Run via aigate.py mirror."""
 
 import argparse
+from contextvars import ContextVar
 import hashlib
 import http.client
 import json
@@ -239,7 +240,49 @@ def latest(area, sku):
     return versions[max(versions)]
 
 
+# Scope the user's provenance confirmation to one CLI invocation.
+PERSONAL = ContextVar("confirmed_fastuse_image", default=None)
+
+
+def personal_images():
+    images = {}
+    total = None
+    page = 1
+    while True:
+        data = cloud("imagePage", dict(current=page, pageSize=20, imageType="3"))
+        if total is not None and int(data["total"]) != total:
+            raise ValueError("个人镜像列表已变化，请重新查询")
+        total = int(data["total"])
+        for row in data["records"]:
+            wid = str(row["worksId"])
+            if (
+                str(row["imageType"]) != "3"
+                or not wid.isdecimal()
+                or int(wid) <= 0
+                or wid in images
+            ):
+                raise ValueError("个人镜像类型或 ID 异常")
+            images[wid] = dict(
+                worksId=wid,
+                imageType="3",
+                name=row["name"],
+                areaName=row["areaName"],
+                status=str(row["status"]),
+                imageChargeInfo=row.get("imageChargeInfo"),
+            )
+        if len(images) == total:
+            return images
+        if not data["records"] or len(images) > total:
+            raise ValueError("个人镜像分页异常")
+        page += 1
+
+
 def target(row):
+    if PERSONAL.get():
+        return (
+            str(row.get("imageType")) == "3"
+            and str(row.get("imageId")) == PERSONAL.get()
+        )
     if str(row.get("imageType")) != "2":
         return False
     wid = int(row["imageId"])
@@ -254,7 +297,7 @@ def target(row):
 def checked(iid, *, timeout=25):
     d = detail(iid, timeout=timeout)
     if not target(d):
-        raise ValueError("实例不属于指定社区镜像")
+        raise ValueError("实例不属于指定镜像")
     return d
 
 
@@ -263,6 +306,9 @@ def status(iid, *, timeout=25):
 
 
 def ensure(a):
+    personal = PERSONAL.get()
+    if personal and a.apply and getattr(a, "expect_works_id", None) != personal:
+        raise ValueError("请用 --expect-works-id 锁定预览的个人镜像 ID")
     # Take an exclusive local reservation before the final list to close local races.
     if a.apply:
         STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -317,7 +363,11 @@ def ensure(a):
             return show(
                 {
                     "plan": "需要新租，请根据 skus 指定 --area 和 --sku",
-                    "marketId": str(MARKET_ID),
+                    **(
+                        {"personalId": personal}
+                        if personal
+                        else {"marketId": str(MARKET_ID)}
+                    ),
                 }
             )
         a.count = a.count or 1
@@ -328,14 +378,23 @@ def ensure(a):
         )
         if not sku or a.count > int(sku["maxGpuCount"]):
             raise ValueError("区域、SKU 或数量不可用")
-        selected = latest(a.area, a.sku)
+        if personal:
+            selected = personal_images().get(personal)
+            if (
+                not selected
+                or selected["areaName"] != a.area
+                or selected["status"] != "1"
+            ):
+                raise ValueError("个人镜像不存在、区域不符或保存状态未就绪")
+        else:
+            selected = latest(a.area, a.sku)
         wid = int(selected["worksId"])
         body = dict(
             areaName=a.area,
             skuName=a.sku,
             count=a.count,
             imageId=wid,
-            imageType="2",
+            imageType="3" if personal else "2",
             instanceName="Yolain ComfyUI",
         )
         show(
@@ -804,6 +863,21 @@ def history(c, pid, wait, directory):
 
 
 def execute(a):
+    personal = getattr(a, "confirmed_fastuse_id", None)
+    if personal is not None and not re.fullmatch(r"[1-9][0-9]*", personal):
+        raise ValueError("个人镜像 ID 应为正整数")
+    token = PERSONAL.set(personal)
+    try:
+        return execute_selected(a)
+    finally:
+        PERSONAL.reset(token)
+
+
+def execute_selected(a):
+    if a.command == "personal":
+        return show(
+            {"images": list(personal_images().values()), "fastUseOrigin": "未核实"}
+        )
     cmd = a.command
     if cmd == "latest":
         return show(latest(a.area, a.sku))
@@ -955,17 +1029,23 @@ def main(argv):
     lookup = sub.add_parser("latest")
     lookup.add_argument("--area", default="华东一区")
     lookup.add_argument("--sku", default="5090-32GB")
-    sub.add_parser("instances")
+    sub.add_parser("personal", help="列出个人镜像，来源需另行确认")
+
+    def add_personal_option(parser):
+        parser.add_argument(
+            "--confirmed-fastuse-id", help="仅填用户确认基于 FastUse 创建的个人镜像 worksId"
+        )
+
+    add_personal_option(sub.add_parser("instances"))
     sub.add_parser("balance")
     sub.add_parser("skus").add_argument("area")
     for name in ("info", "control", "ensure", "workflows", "inspect", "run", "history"):
         p = sub.add_parser(name)
+        add_personal_option(p)
         if name != "ensure":
             p.add_argument("id")
         if name in ("control", "ensure"):
-            p.add_argument(
-                "--apply", action="store_true", help="实际执行，可能计费或中断服务"
-            )
+            p.add_argument("--apply", action="store_true", help="实际执行，可能计费或中断服务")
         if name == "control":
             p.add_argument(
                 "action",

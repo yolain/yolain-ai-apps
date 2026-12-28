@@ -91,8 +91,8 @@ py -3 -m venv $v
 
 | 服务 | 获取密钥 | 让 Agent 执行 |
 | --- | --- | --- |
-| Studio | [工作流令牌管理](https://studio.aigate.cc/dashboard/token) | 配置 Studio 工作流 Token，然后只读验证 |
-| 算力 | [算力控制台开发选项](https://waas.aigate.cc/user/setting) | 配置算力 Token，然后查看已有实例 |
+| Studio | [工作流令牌管理](https://studio.aigate.cc/dashboard/token?channel=E4LLXCB5) | 配置 Studio 工作流 Token，然后只读验证 |
+| 算力 | [算力控制台开发选项](https://waas.aigate.cc/user/setting?channel=E4LLXCB5) | 配置算力 Token，然后查看已有实例 |
 
 也可在终端选择对应的一组命令。
 
@@ -122,7 +122,7 @@ python3 scripts/aigate.py mirror instances
 python3 scripts/aigate.py mirror latest --area 华东一区 --sku 5090-32GB
 ```
 
-镜像流程会先查重，按区域和规格选择最新稳定版。开机就绪等待默认上限 5 分钟，超时不会自动关机。请及时检查仍在计费的实例。编辑器格式的工作流需要额外的 Ego Lite 浏览器、`ego-browser` CLI 和相应技能来调用镜像前端转换，详见[转换步骤](references/mirror.md#编辑器工作流转换)。查看清单、Studio 应用和原生 API 格式工作流无需这项转换。
+租用前先查重。社区镜像按区域和规格选择最新稳定版。也可[租用自己保存的个人镜像](references/mirror.md#租用自己保存的个人镜像)，仅限用户确认基于 FastUse 创建的镜像。开机就绪等待默认上限 5 分钟，超时不会自动关机。请及时检查仍在计费的实例。编辑器格式的工作流需要额外的 Ego Lite 浏览器、`ego-browser` CLI 和相应技能来调用镜像前端转换，详见[转换步骤](references/mirror.md#编辑器工作流转换)。查看清单、Studio 应用和原生 API 格式工作流无需这项转换。
 
 ## 应用更新与回退
 

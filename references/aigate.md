@@ -28,7 +28,7 @@ py -3 -m venv $v
 py -3 scripts/aigate.py auth set
 ```
 
-在 [工作流令牌管理](https://studio.aigate.cc/dashboard/token) 创建令牌。由本人在本机终端的隐藏提示中粘贴令牌本身，不含 Bearer。重新运行 auth set 更新。auth check 只检查本机可读性与格式。auth delete 删除本机记录，云端撤销需在平台操作。Windows 其他命令也可将 python3 换为 py -3。
+在 [工作流令牌管理](https://studio.aigate.cc/dashboard/token?channel=E4LLXCB5) 创建令牌。由本人在本机终端的隐藏提示中粘贴令牌本身，不含 Bearer。重新运行 auth set 更新。auth check 只检查本机可读性与格式。auth delete 删除本机记录，云端撤销需在平台操作。Windows 其他命令也可将 python3 换为 py -3。
 
 ## 动态应用目录
 

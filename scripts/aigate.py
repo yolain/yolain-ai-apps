@@ -24,7 +24,7 @@ SERVICE = "yolain-ai-apps"
 ACCOUNT = "aigate"
 MIRROR = False
 TOKEN_KIND = "工作流"
-TOKEN_HELP = "还没有 Token？请前往 https://studio.aigate.cc/dashboard/token 创建。"
+TOKEN_HELP = "还没有 Token？请前往 https://studio.aigate.cc/dashboard/token?channel=E4LLXCB5 创建。"
 VENV = Path.home() / ".local" / "share" / SERVICE / "venv"
 PYTHON = VENV / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
 
@@ -302,7 +302,7 @@ def main():
         MIRROR = True
         ACCOUNT = "aigate-waas"
         TOKEN_KIND = "算力专用"
-        TOKEN_HELP = "在 https://waas.aigate.cc/user/setting 开发选项创建算力令牌。"
+        TOKEN_HELP = "在 https://waas.aigate.cc/user/setting?channel=E4LLXCB5 开发选项创建算力令牌。"
         mirror.read_token = read_token
         if action:
             return auth(action)
